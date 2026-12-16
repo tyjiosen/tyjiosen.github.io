@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1a201e">
+  <meta name="description" content="暮村漫游：从青砖老巷走进收割后的稻田，在暮色与浓烟之间自由行走的 3D 村落导览。">
+  <title>暮村漫游 · 烟起时，巷子深处</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="3D 村落场景：青砖老巷、黄墙弯道与升起浓烟的稻田"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="crosshair" id="crosshair" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-kicker"><span class="brand-dot"></span>3D 村落导览</div>
+        <h1>烟起时，巷子深处</h1>
+        <p class="brand-sub"><span id="zoneName">青砖老巷 · 入口</span><span class="sep">/</span><span>暮色漫游</span></p>
+      </div>
+      <nav class="actions" aria-label="导览控制">
+        <button id="btnReset" class="action-btn" type="button" title="回到起点并恢复视角（R）" aria-label="复位视角">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.2A8.2 8.2 0 1 1 4 14.4"/><path d="M4.2 4.6v4.9h4.9"/></svg>
+          <span>复位</span>
+        </button>
+        <button id="btnGuide" class="action-btn" type="button" title="展开或收起导览路线（H）" aria-label="导览路线" aria-expanded="true" aria-controls="guide">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6.2" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="6" cy="17.8" r="1.6"/><path d="M11 6.2h8.5M11 12h8.5M11 17.8h8.5"/></svg>
+          <span>导览</span>
+        </button>
+        <button id="btnFull" class="action-btn" type="button" title="切换全屏" aria-label="切换全屏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/></svg>
+          <span id="fullLabel">全屏</span>
+        </button>
+      </nav>
+    </header>
+
+    <aside id="guide" class="guide" aria-label="导览路线">
+      <div class="guide-head">
+        <span class="guide-title">导览路线</span>
+        <span id="progress" class="progress">已探访 1 / 4</span>
+      </div>
+      <ol id="stopList" class="stops"></ol>
+      <div class="guide-foot">
+        <span class="foot-mark" aria-hidden="true"></span>
+        <p>沿老巷向前，出巷口左转，循着烟走到稻田。</p>
+      </div>
+      <button id="guideClose" class="guide-close touch-only" type="button">收起导览</button>
+    </aside>
+
+    <div id="hintbar" class="hintbar" aria-label="操作提示">
+      <div class="hint-desktop">
+        <span class="hint-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移动</span></span>
+        <i class="hint-sep"></i>
+        <span class="hint-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="M12 6.8v4.4"/></svg>
+          <span>按住拖动 · 环视</span>
+        </span>
+        <i class="hint-sep"></i>
+        <span class="hint-item"><kbd>Shift</kbd><span>快走</span></span>
+        <i class="hint-sep"></i>
+        <span class="hint-item"><kbd>R</kbd><span>复位</span></span>
+      </div>
+      <div class="hint-touch">
+        <span class="hint-item"><span class="hint-dot"></span>左下摇杆移动</span>
+        <i class="hint-sep"></i>
+        <span class="hint-item"><span class="hint-dot"></span>右侧滑动环视</span>
+        <i class="hint-sep"></i>
+        <span class="hint-item">右上角可复位</span>
+      </div>
+    </div>
+
+    <div class="minimap-wrap" id="minimapWrap" aria-label="村落小地图">
+      <span class="map-compass" aria-hidden="true">N</span>
+      <canvas id="minimap" width="400" height="392" aria-label="小地图：显示老巷、黄墙屋、稻田与浓烟的位置"></canvas>
+      <div class="minimap-caption"><span>导览图</span><span id="mapProgress">1 / 4</span></div>
+    </div>
+
+    <div id="joystick" class="joystick" aria-hidden="true">
+      <div class="joystick-ring"></div>
+      <div id="joystickKnob" class="joystick-knob"></div>
+      <span class="joystick-label">移动</span>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="loader" class="loader">
+      <div class="loader-inner">
+        <div class="loader-kicker">暮村漫游</div>
+        <div class="loader-title">烟起时，巷子深处</div>
+        <div class="loader-bar"><span></span></div>
+        <div class="loader-text" id="loaderText">正在搭建老屋、田埂与炊烟……</div>
+      </div>
+    </div>
+
+    <div id="fallback" class="fallback" hidden>
+      <div class="fallback-inner">
+        <div class="loader-kicker">暮村漫游</div>
+        <h2>无法开启 3D 场景</h2>
+        <p id="fallbackMsg">当前浏览器未能启用 WebGL。请尝试在较新的 Chrome、Edge、Safari 或 Firefox 中打开，并确认已开启硬件加速。</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/three.min.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
