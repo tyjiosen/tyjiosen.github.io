@@ -114,7 +114,20 @@
     transition:transform .1s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
   }
   .opt:active{transform:translateY(4px);box-shadow:0 2px 0 #EFE3D2;}
-  .opt.text{font-size:clamp(19px,3.6vw,25px);line-height:1.3;padding:10px 8px;}
+  .opt.text{font-size:clamp(17px,3.8vw,25px);line-height:1.3;padding:10px 10px;}
+  .opt.text .spk{
+    position:absolute;top:-11px;right:-9px;width:34px;height:34px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 0 #DCD2F5,inset 0 0 0 2px #D9CDF7;
+    display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;
+    cursor:pointer;transition:transform .12s ease,background .2s ease;
+  }
+  .opt.text .spk:hover{background:#F7F3FF;}
+  .opt.text .spk:active{transform:scale(.88);}
+  .opt.text .spk.speaking{background:#EFE7FF;animation:spkPulse .6s ease-in-out infinite;}
+  @keyframes spkPulse{
+    0%,100%{box-shadow:0 2px 0 #DCD2F5,inset 0 0 0 2px #D9CDF7,0 0 0 0 rgba(155,126,222,.45);}
+    50%{box-shadow:0 2px 0 #DCD2F5,inset 0 0 0 2px #D9CDF7,0 0 0 9px rgba(155,126,222,0);}
+  }
   .opt.correct{background:#DDF6EA;border-color:#4FC79B;color:#0F7A59;box-shadow:0 6px 0 #A9E3CB;animation:pop .35s ease;}
   .opt.wrong{background:#FFECE6;border-color:#FFB09C;color:#C7492B;opacity:.55;box-shadow:0 3px 0 #FFD3C7;transform:translateY(3px);animation:shake .3s ease;cursor:default;}
   .opt.glow{border-color:#FFB627;background:#FFF7E0;box-shadow:0 0 0 6px rgba(255,182,39,.28),0 6px 0 #F2D48A;animation:glow 1s ease-in-out infinite;}
@@ -664,9 +677,29 @@ function renderQuestion(){
   q.options.forEach(opt => {
     const b = document.createElement('button');
     b.className = 'opt' + (isText ? ' text' : '');
-    b.textContent = opt;
     b.dataset.value = String(opt);
-    b.addEventListener('click', () => onAnswer(b, q));
+    if(isText){
+      // 孩子还不识字：每个文字答案右上角挂一个小喇叭，点它只朗读，不算作答
+      b.innerHTML = '<span class="opt-label"></span><span class="spk" role="button" title="听一听" aria-label="听一听这个答案">🔊</span>';
+      b.querySelector('.opt-label').textContent = opt;
+      b.addEventListener('click', e => {
+        const spk = e.target && e.target.closest ? e.target.closest('.spk') : null;
+        if(spk){
+          e.preventDefault();
+          e.stopPropagation();
+          clearTimeout(speakTimer);
+          tone(1040, 0, .1, 'sine', .06);
+          speak(String(opt), true);
+          spk.classList.add('speaking');
+          setTimeout(() => spk.classList.remove('speaking'), 1800);
+          return;
+        }
+        onAnswer(b, q);
+      });
+    }else{
+      b.textContent = opt;
+      b.addEventListener('click', () => onAnswer(b, q));
+    }
     optWrap.appendChild(b);
   });
 
